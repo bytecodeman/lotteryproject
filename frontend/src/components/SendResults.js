@@ -6,12 +6,12 @@ import QuickPickList from "./QuickPickList";
 import "react-toastify/dist/ReactToastify.css";
 import "./SendResults.css";
 
-function SendResults({ formData, setQuickPicks, setErrMsg, history }) {
+function SendResults({ formData, setFormData, setErrMsg, history }) {
   const [email, setEmail] = useState("");
   const [formErrors, setFormErrors] = useState(null);
 
   const cancel = () => {
-    history.replace(`{$process.env.PUBLIC_URL}`);
+    history.replace("/");
   };
 
   const emailResults = async () => {
@@ -39,12 +39,12 @@ function SendResults({ formData, setQuickPicks, setErrMsg, history }) {
         }
 
         setErrMsg("");
-        setQuickPicks(null);
+        setFormData((prev) => ({ ...prev, quickPicks: null }));
         toast("Email sent");
       } catch (error) {
         setErrMsg(error.message || "Something went wrong!");
       }
-      history.replace(`{$process.env.PUBLIC_URL}`);
+      history.replace("/");
     }
   };
 
