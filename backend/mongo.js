@@ -1,20 +1,44 @@
-//const MongoClient = require("mongodb").MongoClient;
+const { MongoClient } = require("mongodb");
 
-//const url = `mongodb+srv://lotteryquickpick:${process.env.MONGODB_PASSWORD}@cluster0-dqwyv.mongodb.net/lotteryquickpicklog?retryWrites=true&w=majority`;
+let connecting;
 
-const logData = async (logData) => {
-  // const client = new MongoClient(url, { useUnifiedTopology: true });
-  // try {
-  //   client.connect().then((client) => {
-  //     const db = client.db();
-  //     const result = db.collection("log").insertOne(logData);
-  //   });
-  //   return { message: "Success storing data" };
-  // } catch (error) {
-  //   return { message: "Could not store data." };
-  // } finally {
-  //   client.close();
-  // }
+// Connects on first use, then shares one connection pool for the app's lifetime.
+// A client whose first connection fails can't be reused, so the next call
+// starts over with a new one.
+const getCollection = () => {
+  if (!connecting) {
+    const client = new MongoClient(process.env.MONGODB_URI, {
+      // Passed separately so the password needs no URL encoding
+      auth: {
+        username: process.env.MONGODB_USERNAME,
+        password: process.env.MONGODB_PASSWORD,
+      },
+      serverSelectionTimeoutMS: 5000,
+    });
+    connecting = client.connect().then(
+      () => client.db("lotteryquickpicklog").collection("log"),
+      (error) => {
+        connecting = undefined;
+        throw error;
+      }
+    );
+  }
+  return connecting;
 };
 
-//exports.logData = logData;
+if (!process.env.MONGODB_URI) {
+  console.warn("MONGODB_URI is not set: usage will not be logged");
+}
+
+// Never throws or rejects: a database problem must not break the app.
+const logData = async (entry) => {
+  if (!process.env.MONGODB_URI) return;
+  try {
+    const collection = await getCollection();
+    await collection.insertOne(entry);
+  } catch (error) {
+    console.error("Could not log usage:", error.message);
+  }
+};
+
+module.exports = { logData };

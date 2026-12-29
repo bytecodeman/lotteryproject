@@ -6,7 +6,7 @@ const path = require("path");
 const fetch = require("node-fetch");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 const randomLibrary = require("./randomLibrary");
-//const mongo = require("./mongo");
+const mongo = require("./mongo");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 const mailer = require("./mailer");
 const {
@@ -93,14 +93,13 @@ app.set("view engine", "pug");
 //*************************************************************
 
 function storeInDatabase(operation, data, req) {
-  const ip = getClientIPAddr(req);
-  const logData = {
+  // Not awaited: the response doesn't wait for the database
+  mongo.logData({
     operation,
     ...data,
-    ip,
-    timestamp: Date.now(),
-  };
-  //mongo.logData(logData);
+    ip: req.ip,
+    timestamp: new Date(),
+  });
 }
 
 function gamesSupported() {
@@ -368,35 +367,39 @@ const allowSendFromIP = createLimiter({ max: 10, windowMs: HOUR });
 const allowSendOverall = createLimiter({ max: 100, windowMs: HOUR });
 
 app.post("/api/send", async function (req, res) {
+  let data;
+  // Every outcome is logged, not just the emails that were sent
+  const reply = (status, message) => {
+    storeInDatabase("Send Email", { ...data, status, message }, req);
+    res.status(status).json({ message });
+  };
+
   if (!allowSendFromIP(req.ip)) {
-    res.status(429).json({ message: "Too many emails. Try again later." });
+    reply(429, "Too many emails. Try again later.");
     return;
   }
 
-  let data;
   try {
     data = {
       email: validateEmail(req.body.email),
       quickPicks: validateQuickPicks(req.body.quickPicks),
     };
   } catch (error) {
-    res.status(422).json({ message: error.message });
+    reply(422, error.message);
     return;
   }
 
   const captcha = await validRecaptcha(req.body.token, req.ip, "sendemail");
   if (!captcha.success) {
-    res.status(403).json({ message: "Captcha not validated" });
+    reply(403, "Captcha not validated");
     return;
   }
 
   if (!allowSendOverall("all")) {
-    res.status(429).json({ message: "Too many emails. Try again later." });
+    reply(429, "Too many emails. Try again later.");
     return;
   }
 
-  let statusCode;
-  let statusInfo;
   try {
     await mailer.sendEmail({
       from: process.env.EMAIL,
@@ -407,19 +410,9 @@ app.post("/api/send", async function (req, res) {
       html: convertToHTML(data.quickPicks), // html body
     });
 
-    storeInDatabase("Send Email", data, req);
-
-    statusCode = 200;
-    statusInfo = {
-      message: "Message Sent",
-    };
+    reply(200, "Message Sent");
   } catch (error) {
     console.error("Error sending email:", error);
-    statusCode = 422;
-    statusInfo = {
-      message: "ERROR sending message",
-    };
+    reply(422, "ERROR sending message");
   }
-
-  res.status(statusCode).json(statusInfo);
 });
