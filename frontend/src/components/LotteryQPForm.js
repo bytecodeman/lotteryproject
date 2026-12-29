@@ -102,7 +102,7 @@ const LotteryQPForm = ({
     }
     if (errMsg) {
       setErrMsg(errMsg);
-      setFormData({ ...formData, qp: null });
+      setFormData({ ...formData, quickPicks: null });
     } else {
       setErrMsg("");
       onFormSubmitter(formData);
