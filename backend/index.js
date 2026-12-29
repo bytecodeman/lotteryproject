@@ -8,7 +8,6 @@ require("dotenv").config({ path: path.join(__dirname, ".env") });
 const randomLibrary = require("./randomLibrary");
 //const mongo = require("./mongo");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
-//const mailer = require("./oauth2mailer");
 const mailer = require("./mailer");
 const {
   validateEmail,
