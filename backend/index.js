@@ -121,6 +121,10 @@ function gamesSupported() {
 
 app.use(express.static(path.join(__dirname, "build")));
 
+// The email page exists only in the browser, so a refresh returns to the main
+// page. A regex because "/send/" would redirect to itself.
+app.get(/^\/send$/, (req, res) => res.redirect("./"));
+
 app.get("/api/supportedgames", (req, res) => {
   const method = "GET";
   let message;

@@ -21,8 +21,15 @@ const LotteryQPForm = ({
     setFormData({ ...formData, [event.target.name]: event.target.value });
   };
 
+  // Otherwise the browser keeps blocking the form over a value that's now gone
+  const clearFieldErrors = () => {
+    mustIncludeNumbers.current.setCustomValidity("");
+    pBall.current.setCustomValidity("");
+  };
+
   const gameClickHandler = (event) => {
     event.persist();
+    clearFieldErrors();
     setFormData((prev) => {
       if (prev.game !== event.target.value) {
         return {
@@ -110,6 +117,10 @@ const LotteryQPForm = ({
   };
 
   const resetForm = (event) => {
+    // React resets the fields, not the browser
+    event.preventDefault();
+    clearFieldErrors();
+    setErrMsg("");
     onFormReset();
   };
 
@@ -156,8 +167,8 @@ const LotteryQPForm = ({
                       id={e.shortname}
                       key={e.shortname + "check"}
                       data-padding={e.padding}
-                      defaultChecked={formData.game === e.shortname}
-                      onClick={gameClickHandler}
+                      checked={formData.game === e.shortname}
+                      onChange={gameClickHandler}
                     />
                   </div>
                 ))}
@@ -210,7 +221,8 @@ const LotteryQPForm = ({
                   type="switch"
                   id="allowEffects"
                   label="Allow Media Effects?"
-                  onClick={effectsClickHandler}
+                  checked={formData.allowMedia}
+                  onChange={effectsClickHandler}
                 />
               </Form.Group>
               <ButtonGroup className="mb-5">

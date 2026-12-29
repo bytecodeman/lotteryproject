@@ -85,13 +85,15 @@ function App() {
         Captcha Not Validated. Try Reloading the Page.
       </div>
     );
+  } else if (!supportedGames && !errMsg) {
+    tokenStateDiv = <div className="h3">Loading games . . .</div>;
   }
 
   if (errMsg) {
     errMsgDiv = <div className="h3 text-danger fw-bold">{errMsg}</div>;
   }
 
-  if (tokenVerified) {
+  if (tokenVerified && supportedGames) {
     mainAppDiv = (
       <Switch>
         {formData.quickPicks && (
@@ -122,7 +124,7 @@ function App() {
         <Redirect from="/*" to="/" />
       </Switch>
     );
-  } else if (tokenVerified === false) {
+  } else if (tokenVerified === false || (errMsg && !supportedGames)) {
     mainAppDiv = (
       <Button variant="info" className="mt-5" onClick={reloadPage}>
         Reload Page
