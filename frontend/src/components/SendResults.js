@@ -6,24 +6,30 @@ import QuickPickList from "./QuickPickList";
 import "react-toastify/dist/ReactToastify.css";
 import "./SendResults.css";
 
+// Same rule as EMAIL_PATTERN in backend/sendGuard.js
+const EMAIL_PATTERN =
+  /^[a-z0-9_%+'-]+(\.[a-z0-9_%+'-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
+
 function SendResults({ formData, setFormData, setErrMsg, history }) {
   const [email, setEmail] = useState("");
   const [formErrors, setFormErrors] = useState(null);
+  const [sending, setSending] = useState(false);
 
   const cancel = () => {
     history.replace("/");
   };
 
-  const emailResults = async () => {
-    var pattern = new RegExp(
-      /^(("[\w-\s]+")|([\w-]+(?:\.[\w-]+)*)|("[\w-\s]+")([\w-]+(?:\.[\w-]+)*))(@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$)|(@\[?((25[0-5]\.|2[0-4][0-9]\.|1[0-9]{2}\.|[0-9]{1,2}\.))((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[0-9]{1,2})\.){2}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[0-9]{1,2})\]?$)/i
-    );
+  const emailResults = async (event) => {
+    // Keep the browser from reloading the page when Enter is pressed
+    event.preventDefault();
+    if (sending) return;
 
-    if (!pattern.test(email)) {
+    if (!EMAIL_PATTERN.test(email)) {
       setFormErrors("Please enter valid email address.");
     } else {
       try {
         setFormErrors(null);
+        setSending(true);
         // The server requires a fresh, single-use token for every email
         const token = await window.grecaptcha.execute(
           process.env.REACT_APP_RECAPTCHA_SITE_KEY,
@@ -60,7 +66,7 @@ function SendResults({ formData, setFormData, setErrMsg, history }) {
   return (
     <React.Fragment>
       <QuickPickList formData={formData} />
-      <Form>
+      <Form onSubmit={emailResults}>
         <Form.Group controlId="email" className="mb-4">
           <Form.Label>Enter Email</Form.Label>
           <Form.Control
@@ -73,8 +79,8 @@ function SendResults({ formData, setFormData, setErrMsg, history }) {
           {formErrors && <div className="text-danger">{formErrors}</div>}
         </Form.Group>
         <ButtonGroup className="float-lg-end">
-          <Button variant="primary" onClick={emailResults}>
-            Send Results
+          <Button type="submit" variant="primary" disabled={sending}>
+            {sending ? "Sending..." : "Send Results"}
           </Button>
           <Button variant="secondary" onClick={cancel}>
             Cancel

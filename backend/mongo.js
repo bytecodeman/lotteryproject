@@ -1,5 +1,7 @@
 const { MongoClient } = require("mongodb");
 
+const KEEP_DAYS = 180;
+
 let connecting;
 
 // Connects on first use, then shares one connection pool for the app's lifetime.
@@ -16,7 +18,20 @@ const getCollection = () => {
       serverSelectionTimeoutMS: 5000,
     });
     connecting = client.connect().then(
-      () => client.db("lotteryquickpicklog").collection("log"),
+      async () => {
+        const collection = client.db("lotteryquickpicklog").collection("log");
+        try {
+          // MongoDB deletes entries once they reach this age. To change
+          // KEEP_DAYS later, drop this index first.
+          await collection.createIndex(
+            { timestamp: 1 },
+            { expireAfterSeconds: KEEP_DAYS * 24 * 60 * 60 }
+          );
+        } catch (error) {
+          console.error("Could not set log expiry:", error.message);
+        }
+        return collection;
+      },
       (error) => {
         connecting = undefined;
         throw error;

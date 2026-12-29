@@ -24,7 +24,9 @@ const app = express();
 app.set("trust proxy", 1);
 //app.use(cors());
 const port = process.env.PORT || 5000;
-const listener = app.listen(port, "0.0.0.0", () =>
+// Only the web server on this machine can connect. Anyone reaching the app
+// directly could fake X-Forwarded-For and get around the rate limits.
+const listener = app.listen(port, "127.0.0.1", () =>
   console.log("Express Server listening on Port " + listener.address().port)
 );
 
@@ -92,6 +94,8 @@ const getClientIPAddr = (req) => {
   ).split(",")[0];
 };
 
+const HOUR = 60 * 60 * 1000;
+
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
@@ -102,6 +106,8 @@ function storeInDatabase(operation, data, req) {
   mongo.logData({
     operation,
     ...data,
+    // Error messages can repeat whatever the caller sent
+    message: String(data.message).slice(0, 200),
     ip: req.ip,
     timestamp: new Date(),
   });
@@ -229,7 +235,21 @@ function getTheQuickPicks(reqData) {
   return { longName, padding, qp };
 }
 
-app.get("/api/:game/:number", (req, res) => {
+// High enough for a whole class sharing one IP address
+const allowPicksFromIP = createLimiter({ max: 300, windowMs: HOUR });
+
+// Refused requests aren't logged, so they can't fill the database
+function limitPicks(req, res, next) {
+  if (allowPicksFromIP(req.ip)) {
+    next();
+  } else {
+    res
+      .status(429)
+      .json({ qp: null, message: "Too many requests. Try again later." });
+  }
+}
+
+app.get("/api/:game/:number", limitPicks, (req, res) => {
   const reqData = req.params;
   const method = "GET";
   let message;
@@ -253,7 +273,7 @@ app.get("/api/:game/:number", (req, res) => {
   res.status(status).json(data);
 });
 
-app.post("/api/getquickpicks", async (req, res) => {
+app.post("/api/getquickpicks", limitPicks, async (req, res) => {
   const reqData = req.body;
   let message;
   let qp;
@@ -327,7 +347,6 @@ app.post("/api/verifytoken", async (req, res) => {
 
 //*************************************************************
 
-const HOUR = 60 * 60 * 1000;
 const allowLoginFromIP = createLimiter({ max: 10, windowMs: HOUR / 4 });
 
 // Redirects here are relative because the live site runs under a subfolder
@@ -395,14 +414,15 @@ const allowSendOverall = createLimiter({ max: 100, windowMs: HOUR });
 
 app.post("/api/send", async function (req, res) {
   let data;
-  // Every outcome is logged, not just the emails that were sent
+  // Failures are logged too, not just the emails that were sent
   const reply = (status, message) => {
     storeInDatabase("Send Email", { ...data, status, message }, req);
     res.status(status).json({ message });
   };
 
   if (!allowSendFromIP(req.ip)) {
-    reply(429, "Too many emails. Try again later.");
+    // Not logged, so a blocked sender can't keep adding entries
+    res.status(429).json({ message: "Too many emails. Try again later." });
     return;
   }
 
