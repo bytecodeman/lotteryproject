@@ -24,9 +24,18 @@ function SendResults({ formData, setFormData, setErrMsg, history }) {
     } else {
       try {
         setFormErrors(null);
+        // The server requires a fresh, single-use token for every email
+        const token = await window.grecaptcha.execute(
+          process.env.REACT_APP_RECAPTCHA_SITE_KEY,
+          { action: "sendemail" }
+        );
         const response = await fetch(`${process.env.REACT_APP_BASEURL}/send`, {
           method: "POST",
-          body: JSON.stringify({ email, quickPicks: formData.quickPicks }),
+          body: JSON.stringify({
+            email,
+            quickPicks: formData.quickPicks,
+            token,
+          }),
           headers: {
             "Content-Type": "application/json",
           },

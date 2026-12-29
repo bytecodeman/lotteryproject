@@ -21,40 +21,40 @@ gamesSupported.push(
     longname: "Mega Millions",
     padding: true,
     description:
-      "Pick 5 unique numbers from a set of 1-70 and one Mega Ball number from a set of 1-25.",
+      "Pick 5 unique numbers from a set of 1-70 and one Mega Ball number from a set of 1-24.",
     type: gamesSupported.UNIQUE,
     count: 5,
     minnumber: 1,
     maxnumber: 70,
     pball: {
       minnumber: 1,
-      maxnumber: 25,
+      maxnumber: 24,
     },
   },
   {
     shortname: "megabucks",
     longname: "Megabucks",
     padding: true,
-    description: "Pick 6 unique numbers out of 49",
+    description: "Pick 6 unique numbers out of 44",
     type: gamesSupported.UNIQUE,
     count: 6,
     minnumber: 1,
-    maxnumber: 49,
+    maxnumber: 44,
     pball: null,
   },
   {
-    shortname: "luckyforlife",
-    longname: "Lucky for Life",
+    shortname: "millionaireforlife",
+    longname: "Millionaire for Life",
     padding: true,
     description:
-      "Pick 5 unique numbers out of 48 and 1 Lucky Ball number out of 18.",
+      "Pick 5 unique numbers out of 58 and 1 Millionaire Ball number out of 5.",
     type: gamesSupported.UNIQUE,
     count: 5,
     minnumber: 1,
-    maxnumber: 48,
+    maxnumber: 58,
     pball: {
       minnumber: 1,
-      maxnumber: 18,
+      maxnumber: 5,
     },
   },
   {
@@ -121,7 +121,7 @@ function generateUniques(start, max, count, mustInclude) {
 }
 
 function randomNumber(start, max) {
-  return Math.floor(max * Math.random()) + start;
+  return Math.floor((max - start + 1) * Math.random()) + start;
 }
 
 function generateNumbers(start, max, count) {
@@ -142,17 +142,17 @@ function generateQuickPicks(
 
   const theGame = gamesSupported[gameIndex];
 
-  let count = 0;
+  // How many different picks are possible for this request
   let maxCount = 0;
   if (theGame.type === gamesSupported.UNIQUE) {
-    const perm = (n, r) => {
-      let fact = 1;
+    const combinations = (n, r) => {
+      let result = 1;
       for (let i = 0; i < r; i++) {
-        fact *= n - i;
+        result = (result * (n - i)) / (i + 1);
       }
-      return fact;
+      return result;
     };
-    maxCount = perm(
+    maxCount = combinations(
       theGame.maxnumber - theGame.minnumber + 1 - mustInclude.length,
       theGame.count - mustInclude.length
     );
@@ -160,14 +160,12 @@ function generateQuickPicks(
       maxCount *= theGame.pball.maxnumber - theGame.pball.minnumber + 1;
     }
   } else if (theGame.type === gamesSupported.RANDOM) {
-    maxCount = theGame.count * (theGame.maxnumber - theGame.minnumber + 1);
-    if (theGame.pball) {
-      maxCount *= theGame.pball.maxnumber - theGame.pball.minnumber + 1;
-    }
+    maxCount = (theGame.maxnumber - theGame.minnumber + 1) ** theGame.count;
   }
 
+  const target = Math.min(noOfQP, maxCount);
   let picks = [];
-  while (count < maxCount && picks.length < noOfQP) {
+  while (picks.length < target) {
     let numbers;
     let pball;
     if (theGame.type === gamesSupported.UNIQUE) {
@@ -204,7 +202,6 @@ function generateQuickPicks(
     if (picks.every((e) => !compareObjects(e, pick))) {
       picks.push(pick);
     }
-    count++;
   }
 
   return picks;

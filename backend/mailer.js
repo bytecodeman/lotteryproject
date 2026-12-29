@@ -7,7 +7,7 @@ const transporter = nodemailer.createTransport({
 });
 
 const sendEmail = async (emailOptions) => {
-  transporter.sendMail(emailOptions);
+  return transporter.sendMail(emailOptions);
 };
 
 module.exports = {

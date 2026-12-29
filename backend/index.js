@@ -10,9 +10,17 @@ const randomLibrary = require("./randomLibrary");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 //const mailer = require("./oauth2mailer");
 const mailer = require("./mailer");
+const {
+  validateEmail,
+  validateQuickPicks,
+  createLimiter,
+} = require("./sendGuard");
 //const cors = require("cors");
 
 const app = express();
+// One proxy in front of us: req.ip is the address that proxy saw, not one the
+// caller can put in X-Forwarded-For.
+app.set("trust proxy", 1);
 //app.use(cors());
 const port = process.env.PORT || 5000;
 const listener = app.listen(port, "0.0.0.0", () =>
@@ -168,22 +176,44 @@ function getTheQuickPicks(reqData) {
   }
   const number = reqData.number > 25 ? 25 : reqData.number;
 
-  const mustIncludeNumbers = reqData.mustIncludeNumbers
+  const { minnumber, maxnumber, count, pball } =
+    randomLibrary.gamesSupported[gameIndex];
+
+  // Optional: a missing value means no numbers were requested
+  const requestedNumbers = String(reqData.mustIncludeNumbers ?? "")
     .split(/[\s,]+/)
-    .filter((e) => e.trim() !== "")
-    .map((e) => Number(e))
-    .filter(
-      (e) =>
-        e >= randomLibrary.gamesSupported[gameIndex].minnumber &&
-        e <= randomLibrary.gamesSupported[gameIndex].maxnumber
-    );
+    .filter((e) => e !== "")
+    .map((e) => Number(e));
+  const mustIncludeNumbers = [...new Set(requestedNumbers)];
   if (
-    mustIncludeNumbers.length > randomLibrary.gamesSupported[gameIndex].count
+    !mustIncludeNumbers.every(
+      (e) => Number.isInteger(e) && e >= minnumber && e <= maxnumber
+    )
   ) {
+    throw new Error(
+      `Numbers to include must be whole numbers from ${minnumber} to ${maxnumber}`
+    );
+  }
+  if (mustIncludeNumbers.length > count) {
     throw new Error("Too many numbers to include");
   }
 
-  const desiredPowerBall = Number(reqData.desiredPowerBall);
+  // Optional: 0 means pick the Power Ball at random
+  const desiredPowerBall = Number(reqData.desiredPowerBall ?? 0);
+  if (desiredPowerBall !== 0) {
+    if (!pball) {
+      throw new Error("No desired Power Ball allowed for this game");
+    }
+    if (
+      !Number.isInteger(desiredPowerBall) ||
+      desiredPowerBall < pball.minnumber ||
+      desiredPowerBall > pball.maxnumber
+    ) {
+      throw new Error(
+        `Desired Power Ball must be a whole number from ${pball.minnumber} to ${pball.maxnumber}`
+      );
+    }
+  }
 
   const qp = randomLibrary.generateQuickPicks(
     gameIndex,
@@ -244,18 +274,21 @@ app.post("/api/getquickpicks", async (req, res) => {
 
 //*************************************************************
 
-const validRecaptcha = async (token, ip) => {
+const validRecaptcha = async (token, ip, action) => {
   const siteVerify = "https://www.google.com/recaptcha/api/siteverify";
-  const secret = `${process.env.RECAPTCHA_SECRET_KEY}`;
-  const postBody = `secret=${secret}&response=${token}&remoteip=${ip}`;
+  if (typeof token !== "string" || token === "") {
+    return { success: false, captchaError: "Missing token" };
+  }
+  // URLSearchParams escapes the token so it can't add or replace parameters
+  const postBody = new URLSearchParams({
+    secret: `${process.env.RECAPTCHA_SECRET_KEY}`,
+    response: token,
+    remoteip: ip,
+  });
   try {
     const response = await fetch(siteVerify, {
       method: "POST",
       body: postBody,
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Content-Length": postBody.length,
-      },
     });
 
     if (!response.ok) {
@@ -267,7 +300,7 @@ const validRecaptcha = async (token, ip) => {
     return {
       success:
         responseData.success &&
-        responseData.action === "getquickpicks" &&
+        responseData.action === action &&
         responseData.score >= 0.7,
     };
   } catch (error) {
@@ -281,7 +314,7 @@ app.post("/api/verifytoken", async (req, res) => {
   let status;
   const ip = getClientIPAddr(req);
   try {
-    const response = await validRecaptcha(token, ip);
+    const response = await validRecaptcha(token, ip, "getquickpicks");
     status = response.success;
   } catch (error) {
     status = false;
@@ -331,15 +364,44 @@ app.post("/api/login", function (req, res) {
 
 //*************************************************************
 
+const HOUR = 60 * 60 * 1000;
+const allowSendFromIP = createLimiter({ max: 10, windowMs: HOUR });
+const allowSendOverall = createLimiter({ max: 100, windowMs: HOUR });
+
 app.post("/api/send", async function (req, res) {
+  if (!allowSendFromIP(req.ip)) {
+    res.status(429).json({ message: "Too many emails. Try again later." });
+    return;
+  }
+
+  let data;
+  try {
+    data = {
+      email: validateEmail(req.body.email),
+      quickPicks: validateQuickPicks(req.body.quickPicks),
+    };
+  } catch (error) {
+    res.status(422).json({ message: error.message });
+    return;
+  }
+
+  const captcha = await validRecaptcha(req.body.token, req.ip, "sendemail");
+  if (!captcha.success) {
+    res.status(403).json({ message: "Captcha not validated" });
+    return;
+  }
+
+  if (!allowSendOverall("all")) {
+    res.status(429).json({ message: "Too many emails. Try again later." });
+    return;
+  }
+
   let statusCode;
   let statusInfo;
   try {
-    const data = req.body;
-
     await mailer.sendEmail({
       from: process.env.EMAIL,
-      to: data.email, // list of receivers
+      to: data.email, // one validated address
       bcc: "tonysilvestri@bytecodeman.com",
       subject: `Here are your Lucky ${data.quickPicks.longName} Quick Picks`,
       text: convertToText(data.quickPicks), // plain text body
@@ -353,10 +415,10 @@ app.post("/api/send", async function (req, res) {
       message: "Message Sent",
     };
   } catch (error) {
+    console.error("Error sending email:", error);
     statusCode = 422;
     statusInfo = {
       message: "ERROR sending message",
-      error,
     };
   }
 
