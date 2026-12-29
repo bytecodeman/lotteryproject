@@ -44,7 +44,7 @@ const Header = (props) => {
               </NavDropdown.Item>
               <NavDropdown.Divider />
               <NavDropdown.Item
-                href="https://lotteryquickpick.herokuapp.com/"
+                href={`${process.env.PUBLIC_URL}/`}
                 className="active"
               >
                 Lottery Quick Picks
