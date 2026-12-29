@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const express = require("express");
 const session = require("cookie-session");
 const compression = require("compression");
@@ -7,6 +8,7 @@ const fetch = require("node-fetch");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 const randomLibrary = require("./randomLibrary");
 const mongo = require("./mongo");
+const { checkCredentials, isLoggedIn } = require("./auth");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 const mailer = require("./mailer");
 const {
@@ -62,7 +64,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(
   session({
     name: "lotteryquickpickssilvestri",
-    keys: ["xyzzy"],
+    // Without SESSION_SECRET, logins end whenever the server restarts
+    keys: [process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex")],
+    sameSite: "lax",
   })
 );
 // CORS Headers => Required for cross-origin/ cross-server communication
@@ -89,6 +93,7 @@ const getClientIPAddr = (req) => {
 };
 
 app.set("view engine", "pug");
+app.set("views", path.join(__dirname, "views"));
 
 //*************************************************************
 
@@ -320,49 +325,71 @@ app.post("/api/verifytoken", async (req, res) => {
   res.json({ success: status });
 });
 
-app.get("/api/log", checkSignIn, (request, response) => {
-  database.find({}, (err, data) => {
-    if (err) {
-      response.end();
-      return;
-    }
-    response.json(data);
-  });
-});
+//*************************************************************
+
+const HOUR = 60 * 60 * 1000;
+const allowLoginFromIP = createLimiter({ max: 10, windowMs: HOUR / 4 });
+
+// Redirects here are relative because the live site runs under a subfolder
 
 function checkSignIn(req, res, next) {
-  if (req.session.userLoggedIn) {
-    next(); //If session exists, proceed to page
+  res.set("Cache-Control", "no-store");
+  if (isLoggedIn(req.session)) {
+    next();
   } else {
-    res.redirect("/login");
+    res.redirect("login");
   }
 }
 
-app.get("/api/login", function (req, res) {
+// Newest entries first: 100 unless ?limit= asks for another number, up to 1000
+app.get("/api/log", checkSignIn, async (req, res) => {
+  const requested = Number.parseInt(req.query.limit, 10);
+  const limit = requested > 0 ? Math.min(requested, 1000) : 100;
+  try {
+    res.json(await mongo.getLog(limit));
+  } catch (error) {
+    console.error("Could not read log:", error.message);
+    res.status(503).json({ message: "The log is not available" });
+  }
+});
+
+app.get("/api/login", (req, res) => {
   res.render("login", { message: "Please login" });
 });
 
-app.get("/api/logout", function (req, res) {
-  req.session.destroy(function () {
-    console.log("user logged out.");
-  });
-  res.redirect("/login");
+app.get("/api/logout", (req, res) => {
+  req.session = null; // cookie-session clears the cookie
+  res.redirect("login");
 });
 
-app.post("/api/login", function (req, res) {
-  if (!req.body.id || !req.body.password) {
-    res.render("login", { message: "Please enter both id and password" });
-  } else if (req.body.id === "Tony" && req.body.password === "Silvestri") {
-    req.session.userLoggedIn = true;
-    res.redirect("/log");
-  } else {
-    res.render("login", { message: "Invalid credentials!" });
+app.post("/api/login", async (req, res) => {
+  const fail = (status, message) =>
+    res.status(status).render("login", { message });
+
+  if (!allowLoginFromIP(req.ip)) {
+    fail(429, "Too many login attempts. Try again later.");
+    return;
+  }
+  const { id, password } = req.body;
+  if (typeof id !== "string" || typeof password !== "string" || !id || !password) {
+    fail(400, "Please enter both id and password");
+    return;
+  }
+  try {
+    if (!(await checkCredentials(id, password))) {
+      fail(401, "Invalid credentials!");
+      return;
+    }
+    req.session.loggedInAt = Date.now();
+    res.redirect("log");
+  } catch (error) {
+    console.error("Login error:", error.message);
+    fail(500, "Something went wrong!");
   }
 });
 
 //*************************************************************
 
-const HOUR = 60 * 60 * 1000;
 const allowSendFromIP = createLimiter({ max: 10, windowMs: HOUR });
 const allowSendOverall = createLimiter({ max: 100, windowMs: HOUR });
 

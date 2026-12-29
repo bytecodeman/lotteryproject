@@ -41,4 +41,11 @@ const logData = async (entry) => {
   }
 };
 
-module.exports = { logData };
+// Newest first. Unlike logData, rejects if the database can't be read.
+const getLog = async (limit) => {
+  if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is not set");
+  const collection = await getCollection();
+  return collection.find().sort({ timestamp: -1 }).limit(limit).toArray();
+};
+
+module.exports = { logData, getLog };

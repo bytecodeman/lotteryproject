@@ -1,10 +1,13 @@
-html
+doctype html
+html(lang = "en")
    head
+      meta(name = "viewport" content = "width=device-width, initial-scale=1")
       title Login
    body
       if(message)
          h4 #{message}
-         form(action = "/login" method = "POST")
-            input(name = "id" type = "text" required placeholder = "User ID")
-            input(name = "password" type = "password" required placeholder = "Password")
-            button(type = "Submit") Log In!
+      //- Relative, because the live site runs under a subfolder
+      form(action = "login" method = "POST")
+         input(name = "id" type = "text" required placeholder = "User ID" autocomplete = "username")
+         input(name = "password" type = "password" required placeholder = "Password" autocomplete = "current-password")
+         button(type = "Submit") Log In!
