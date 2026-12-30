@@ -5,6 +5,21 @@ keeps the usage log, and serves the built React app from `build`.
 
 Live site: https://cs.stcc.edu/specialapps/lotteryquickpicks/
 
+## Testing
+
+Run this in `backend` before deploying:
+
+```
+npm test
+```
+
+It checks every game, the API, email validation, login and the log page. New
+games are covered automatically. The tests use a temporary login, and never send
+email or touch the usage log. They don't cover the page itself, real reCAPTCHA
+or email delivery, so still check those after deploying.
+
+The `test` folder doesn't need to be uploaded.
+
 ## Deploying to cs.stcc.edu
 
 The app runs from `~/lotteryquickpicks` under PM2, as `Lottery`.
