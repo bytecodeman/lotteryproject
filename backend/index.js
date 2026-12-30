@@ -12,6 +12,7 @@ const { checkCredentials, isLoggedIn } = require("./auth");
 const { toRow } = require("./logView");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 const mailer = require("./mailer");
+const { notifyPicksGenerated } = require("./notify");
 const {
   validateEmail,
   validateQuickPicks,
@@ -277,6 +278,8 @@ app.get("/api/:game/:number", limitPicks, (req, res) => {
     qp,
   };
   storeInDatabase("Gen QP", data, req);
+  // Not awaited: the response doesn't wait for the mail server
+  if (qp) notifyPicksGenerated(qp, req.ip);
   res.status(status).json(data);
 });
 
@@ -299,6 +302,8 @@ app.post("/api/getquickpicks", limitPicks, async (req, res) => {
     message,
   };
   storeInDatabase("Gen QP", data, req);
+  // Not awaited: the response doesn't wait for the mail server
+  if (qp) notifyPicksGenerated(qp, req.ip);
   res.status(status).json(data);
 });
 
@@ -471,7 +476,7 @@ app.post("/api/send", async function (req, res) {
     await mailer.sendEmail({
       from: process.env.EMAIL,
       to: data.email, // one validated address
-      bcc: "tonysilvestri@bytecodeman.com",
+      bcc: process.env.NOTIFICATION_EMAIL,
       subject: `Here are your Lucky ${data.quickPicks.longName} Quick Picks`,
       text: convertToText(data.quickPicks), // plain text body
       html: convertToHTML(data.quickPicks), // html body

@@ -18,6 +18,7 @@ before(async () => {
       PORT: "0",
       NODE_ENV: "production",
       MONGODB_URI: "",
+      NOTIFICATION_EMAIL: "",
       RECAPTCHA_SECRET_KEY: "",
       SESSION_SECRET: "only-for-tests",
       ADMIN_USERNAME: LOGIN.id,

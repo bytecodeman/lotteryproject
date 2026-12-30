@@ -108,6 +108,7 @@ sudo apachectl configtest && sudo systemctl reload httpd
 | `PORT` | Port the app listens on. Must match the Apache lines (5000) |
 | `NODE_ENV` | `production` on the server |
 | `EMAIL` | From address on emailed picks |
+| `NOTIFICATION_EMAIL` | Gets an email when picks are generated (up to 100 an hour), and a BCC of emailed picks. Without it, neither is sent |
 | `RECAPTCHA_SECRET_KEY` | Google reCAPTCHA v3 secret key |
 | `MONGODB_URI`, `MONGODB_USERNAME`, `MONGODB_PASSWORD` | Usage log database. Without the URI, nothing is logged |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` | Login for the usage log |
