@@ -44,7 +44,12 @@ html(lang="en")
                   tr
                     td.text-nowrap= row.time
                     td.text-nowrap= row.operation
-                    td.text-nowrap= row.game
+                    td
+                      .text-nowrap= row.game
+                      if row.description
+                        .small.text-break= row.description
+                      if row.question
+                        .small.text-muted.text-break= row.question
                     td.text-nowrap
                       if row.picks.length > 0
                         details

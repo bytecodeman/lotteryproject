@@ -22,7 +22,7 @@ const QuickPick = props => {
       {numbers.map((e, i) => (
         <span key={i}>{padding ? pad(e, 2) : e}</span>
       ))}
-      {pball ? (
+      {pball != null ? (
         <span className='pball'>{padding ? pad(pball, 2) : pball}</span>
       ) : null}
     </li>

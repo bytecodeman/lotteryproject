@@ -40,12 +40,53 @@ function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
     }
   };
 
+  const getCustomPicks = async ({ description }) => {
+    let answer = { qp: null, question: "" };
+    try {
+      // The server requires a fresh, single-use token for every request
+      const token = await window.grecaptcha.execute(
+        process.env.REACT_APP_RECAPTCHA_SITE_KEY,
+        { action: "custompicks" }
+      );
+      const response = await fetch(
+        `${process.env.REACT_APP_BASEURL}/custompicks`,
+        {
+          method: "POST",
+          body: JSON.stringify({ description, token }),
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.message);
+      }
+      setErrMsg("");
+      answer = responseData;
+    } catch (error) {
+      setErrMsg("Custom game: " + error.message);
+    }
+    // Drop the answer if the visitor has gone back to the regular games
+    setFormData((prev) =>
+      prev.category === "custom"
+        ? {
+            ...prev,
+            quickPicks: answer.qp || null,
+            question: answer.question || "",
+          }
+        : prev
+    );
+  };
+
   const clearApp = () => {
     setErrMsg("");
     setFormData({
       quickPicks: null,
       number: 1,
       category: "",
+      description: "",
+      question: "",
       game: "",
       mustIncludeNumbers: "",
       desiredPowerBall: "",
@@ -68,6 +109,7 @@ function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
         formData={formData}
         setFormData={setFormData}
         onFormSubmitter={getLotteryInfo}
+        onCustomSubmitter={getCustomPicks}
         onFormReset={clearApp}
       />
     </React.Fragment>

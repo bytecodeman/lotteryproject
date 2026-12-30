@@ -61,6 +61,30 @@ test("refuses altered picks", () => {
   }
 });
 
+test("accepts custom games only within the generator's limits", () => {
+  const custom = (qp) => ({ longName: "Custom Game", padding: true, qp });
+  const clean = validateQuickPicks({
+    ...custom([{ numbers: [5, 5, 999], pball: 0 }]),
+    rules: "<b>spam</b>",
+  });
+  assert.deepEqual(clean, custom([{ numbers: [5, 5, 999], pball: 0 }]));
+  assert.match(convertToText(clean), /05 05 999 pball: 00/);
+
+  for (const bad of [
+    undefined,
+    [],
+    [{}],
+    [{ numbers: [] }],
+    [{ numbers: Array(21).fill(1) }],
+    [{ numbers: [1000] }],
+    [{ numbers: ["spam"] }],
+    [{ numbers: [1], pball: "spam" }],
+    [{ numbers: [1, 2] }, { numbers: [1] }],
+  ]) {
+    assert.throws(() => validateQuickPicks(custom(bad)), JSON.stringify(bad));
+  }
+});
+
 test("writes the email as text and HTML", () => {
   const clean = validateQuickPicks(picks());
   const text = convertToText(clean);

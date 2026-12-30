@@ -187,8 +187,21 @@ function generateQuickPicks(
     return null;
   }
 
-  const theGame = gamesSupported[gameIndex];
+  return generatePicksFor(
+    gamesSupported[gameIndex],
+    noOfQP,
+    mustInclude,
+    desiredPowerBall
+  );
+}
 
+// Works for any game with these fields, not only the ones listed above
+function generatePicksFor(
+  theGame,
+  noOfQP,
+  mustInclude = [],
+  desiredPowerBall = 0
+) {
   // How many different picks are possible for this request
   let maxCount = 0;
   if (theGame.type === gamesSupported.UNIQUE) {
@@ -203,18 +216,17 @@ function generateQuickPicks(
       theGame.maxnumber - theGame.minnumber + 1 - mustInclude.length,
       theGame.count - mustInclude.length
     );
-    if (theGame.pball && desiredPowerBall === 0) {
-      maxCount *= theGame.pball.maxnumber - theGame.pball.minnumber + 1;
-    }
   } else if (theGame.type === gamesSupported.RANDOM) {
     maxCount = (theGame.maxnumber - theGame.minnumber + 1) ** theGame.count;
+  }
+  if (theGame.pball && desiredPowerBall === 0) {
+    maxCount *= theGame.pball.maxnumber - theGame.pball.minnumber + 1;
   }
 
   const target = Math.min(noOfQP, maxCount);
   let picks = [];
   while (picks.length < target) {
     let numbers;
-    let pball;
     if (theGame.type === gamesSupported.UNIQUE) {
       numbers = generateUniques(
         theGame.minnumber,
@@ -222,28 +234,22 @@ function generateQuickPicks(
         theGame.count,
         mustInclude
       );
-      if (!theGame.pball) {
-        pball = null;
-      } else {
-        pball =
-          desiredPowerBall === 0
-            ? randomNumber(theGame.pball.minnumber, theGame.pball.maxnumber)
-            : desiredPowerBall;
-      }
     } else if (theGame.type === gamesSupported.RANDOM) {
       numbers = generateNumbers(
         theGame.minnumber,
         theGame.maxnumber,
         theGame.count
       );
-      pball = null;
     }
 
     const pick = {
       numbers,
     };
-    if (pball !== null) {
-      pick.pball = pball;
+    if (theGame.pball) {
+      pick.pball =
+        desiredPowerBall === 0
+          ? randomNumber(theGame.pball.minnumber, theGame.pball.maxnumber)
+          : desiredPowerBall;
     }
 
     if (picks.every((e) => !compareObjects(e, pick))) {
@@ -257,4 +263,5 @@ function generateQuickPicks(
 module.exports = {
   gamesSupported,
   generateQuickPicks,
+  generatePicksFor,
 };

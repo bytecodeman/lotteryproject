@@ -13,6 +13,7 @@ const { toRow } = require("./logView");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 const mailer = require("./mailer");
 const { notifyPicksGenerated } = require("./notify");
+const { runCustomGame } = require("./customGame");
 const {
   validateEmail,
   validateQuickPicks,
@@ -305,6 +306,67 @@ app.post("/api/getquickpicks", limitPicks, async (req, res) => {
   // Not awaited: the response doesn't wait for the mail server
   if (qp) notifyPicksGenerated(qp, req.ip);
   res.status(status).json(data);
+});
+
+//*************************************************************
+
+const MAX_DESCRIPTION = 500;
+
+// Every request that gets past these costs money. The daily limit starts over
+// when the server restarts, so also set a spending limit in the Claude Console.
+const allowCustomFromIP = createLimiter({ max: 60, windowMs: HOUR });
+const allowCustomOverall = createLimiter({ max: 80, windowMs: 24 * HOUR });
+
+app.post("/api/custompicks", async (req, res) => {
+  if (!allowCustomFromIP(req.ip)) {
+    // Not logged, so a blocked visitor can't keep adding entries
+    res.status(429).json({ message: "Too many requests. Try again later." });
+    return;
+  }
+
+  const description =
+    typeof req.body.description === "string" ? req.body.description.trim() : "";
+  const reply = (status, message, data = {}) => {
+    const { tokens, ...answer } = data;
+    storeInDatabase(
+      "Custom QP",
+      {
+        description: description.slice(0, MAX_DESCRIPTION),
+        ...data,
+        status,
+        message,
+      },
+      req
+    );
+    res.status(status).json({ message, ...answer });
+  };
+
+  if (!description || description.length > MAX_DESCRIPTION) {
+    reply(422, `Describe your game in up to ${MAX_DESCRIPTION} characters`);
+    return;
+  }
+  if (!process.env.ANTHROPIC_API_KEY) {
+    reply(503, "The custom generator is not available");
+    return;
+  }
+  const captcha = await validRecaptcha(req.body.token, req.ip, "custompicks");
+  if (!captcha.success) {
+    reply(403, "Captcha not validated");
+    return;
+  }
+  if (!allowCustomOverall("all")) {
+    reply(429, "The custom generator has reached its limit for today");
+    return;
+  }
+
+  try {
+    const result = await runCustomGame(description);
+    reply(200, result.qp ? "OK" : "Asked for details", result);
+    if (result.qp) notifyPicksGenerated(result.qp, req.ip);
+  } catch (error) {
+    console.error("Custom game error:", error.message);
+    reply(503, "The custom generator is not available right now");
+  }
 });
 
 //*************************************************************

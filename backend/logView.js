@@ -6,7 +6,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
 });
 
-const SUCCESS = ["OK", "Message Sent"];
+const SUCCESS = ["OK", "Message Sent", "Asked for details"];
 
 function formatTime(timestamp) {
   const date = new Date(timestamp ?? NaN);
@@ -28,6 +28,9 @@ function toRow(entry) {
     time: formatTime(entry.timestamp),
     operation: entry.operation ?? "",
     game: result?.longName ?? "",
+    // What a visitor typed for a custom game, and what they were asked
+    description: entry.description ?? "",
+    question: entry.question ?? "",
     picks: picks.map((pick) => formatPick(pick, result.padding)),
     email: entry.email ?? "",
     ok: SUCCESS.includes(entry.message),

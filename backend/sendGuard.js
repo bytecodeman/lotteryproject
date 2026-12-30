@@ -1,6 +1,7 @@
 const { gamesSupported } = require("./randomLibrary");
 
 const MAX_PICKS = 25;
+const CUSTOM_GAME = "Custom Game";
 
 // One plain address only: no lists, display names, quotes or line breaks.
 const EMAIL_PATTERN =
@@ -20,11 +21,30 @@ function validateEmail(email) {
 const inRange = (n, { minnumber, maxnumber }) =>
   Number.isInteger(n) && n >= minnumber && n <= maxnumber;
 
+// A custom game has no entry to check against, so its first pick sets the shape
+// and every number must be within the generator's limits.
+function customGameFor({ padding, qp }) {
+  const limits = { minnumber: 0, maxnumber: 999 };
+  const first = Array.isArray(qp) ? qp[0] : undefined;
+  const count = Array.isArray(first?.numbers) ? first.numbers.length : 0;
+  if (count < 1 || count > 20) return undefined;
+  return {
+    longname: CUSTOM_GAME,
+    padding: padding === true,
+    count,
+    ...limits,
+    pball: first.pball == null ? null : limits,
+  };
+}
+
 // Rebuilds the quick picks from known games and in-range integers, so nothing
 // else the caller sends can reach the email's subject or body.
 function validateQuickPicks(quickPicks) {
   const { longName, qp } = quickPicks || {};
-  const game = gamesSupported.find((e) => e.longname === longName);
+  const game =
+    longName === CUSTOM_GAME
+      ? customGameFor(quickPicks)
+      : gamesSupported.find((e) => e.longname === longName);
   if (!game || !Array.isArray(qp) || qp.length < 1 || qp.length > MAX_PICKS) {
     throw new Error("Invalid quick picks");
   }
@@ -61,4 +81,9 @@ function createLimiter({ max, windowMs }) {
   };
 }
 
-module.exports = { validateEmail, validateQuickPicks, createLimiter };
+module.exports = {
+  CUSTOM_GAME,
+  validateEmail,
+  validateQuickPicks,
+  createLimiter,
+};

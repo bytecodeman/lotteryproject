@@ -33,7 +33,7 @@ function convertToHTML({ longName, padding, qp }) {
                 "</span>"
             )
             .join("") +
-          (n.pball
+          (n.pball != null
             ? '<span style="display: inline-block; margin: 0 25px"> ' +
               (padding ? pad(n.pball, 2) : n.pball) +
               "</span>"
@@ -60,7 +60,7 @@ function convertToText({ longName, padding, qp }) {
             .map((n) => (padding ? pad(n, 2) : n) + " ")
             .join("")
             .trim() +
-          (n.pball ? " pball: " + (padding ? pad(n.pball, 2) : n.pball) : "")
+          (n.pball != null ? " pball: " + (padding ? pad(n.pball, 2) : n.pball) : "")
       )
       .join("\n\n");
     text += "\n\nGood Luck\n";

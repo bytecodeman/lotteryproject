@@ -110,6 +110,7 @@ sudo apachectl configtest && sudo systemctl reload httpd
 | `EMAIL` | From address on emailed picks |
 | `NOTIFICATION_EMAIL` | Gets an email when picks are generated (up to 100 an hour), and a BCC of emailed picks. Without it, neither is sent |
 | `RECAPTCHA_SECRET_KEY` | Google reCAPTCHA v3 secret key |
+| `ANTHROPIC_API_KEY` | Claude API key for the custom generator. Without it, that feature is off |
 | `MONGODB_URI`, `MONGODB_USERNAME`, `MONGODB_PASSWORD` | Usage log database. Without the URI, nothing is logged |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` | Login for the usage log |
 | `SESSION_SECRET` | Signs the login cookie. Without it, a restart logs you out |
@@ -118,6 +119,19 @@ To set the admin login, run `node createAdmin.js` and put the lines it prints in
 `.env`, then restart the app.
 
 Emails go through the mail server on the same machine (`localhost`, port 25).
+
+## Custom generator
+
+`customGame.js` sends a visitor's description to Claude, which either works out
+the rules or asks for what is missing. The numbers are always drawn by our own
+code. It costs a small amount per request, held down by:
+
+- a captcha on every request
+- limits per visitor and per day, set in `index.js`
+- the spending limit in the Claude Console, which is the real cap
+
+After changing the prompt or model, run `node checkCustomGame.js`. It tries
+sample descriptions on the real model and shows what they cost.
 
 ## Adding or changing a game
 

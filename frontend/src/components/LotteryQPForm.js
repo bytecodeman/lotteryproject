@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { Row, Col, Form, ButtonGroup, Button } from "react-bootstrap";
+import CustomGameFields from "./CustomGameFields";
 
 const audio = new Audio(`${process.env.PUBLIC_URL}/media/success.mp3`);
 
@@ -8,13 +9,20 @@ const LotteryQPForm = ({
   formData,
   setFormData,
   onFormSubmitter,
+  onCustomSubmitter,
   onFormReset,
 }) => {
   const [errMsg, setErrMsg] = useState();
+  const [waiting, setWaiting] = useState(false);
   const mustIncludeNumbers = useRef();
   const pBall = useRef();
 
   const gameInfo = supportedGames.find((e) => e.shortname === formData.game);
+
+  const isCustom = formData.category === "custom";
+  const canSubmit = isCustom
+    ? formData.description.trim() !== "" && !waiting
+    : formData.game !== "";
 
   const categories = [...new Set(supportedGames.map((e) => e.category))];
   const visibleGames = supportedGames.filter(
@@ -28,17 +36,20 @@ const LotteryQPForm = ({
 
   // Otherwise the browser keeps blocking the form over a value that's now gone
   const clearFieldErrors = () => {
-    mustIncludeNumbers.current.setCustomValidity("");
-    pBall.current.setCustomValidity("");
+    // These fields aren't on the page for a custom game
+    mustIncludeNumbers.current?.setCustomValidity("");
+    pBall.current?.setCustomValidity("");
   };
 
   const categoryChangeHandler = (event) => {
     const category = event.target.value;
-    if (!gameInfo || !category || gameInfo.category === category) {
+    const gameStaysVisible =
+      !gameInfo || !category || gameInfo.category === category;
+    if (gameStaysVisible && !isCustom && category !== "custom") {
       setFormData({ ...formData, category });
       return;
     }
-    // The selected game is about to be hidden, so clear it
+    // The game being shown is about to be hidden, so clear it
     clearFieldErrors();
     setErrMsg("");
     setFormData({
@@ -46,6 +57,7 @@ const LotteryQPForm = ({
       category,
       game: "",
       quickPicks: null,
+      question: "",
       mustIncludeNumbers: "",
       desiredPowerBall: "",
     });
@@ -116,8 +128,14 @@ const LotteryQPForm = ({
     return "";
   };
 
-  const submitQPHandler = (event) => {
+  const submitQPHandler = async (event) => {
     event.preventDefault();
+    if (isCustom) {
+      setWaiting(true);
+      await onCustomSubmitter(formData);
+      setWaiting(false);
+      return;
+    }
     let errMsg = "";
     const strIncludeNumberState = includeNumbersState(
       formData.mustIncludeNumbers
@@ -163,20 +181,6 @@ const LotteryQPForm = ({
               ></p>
             )}
             <Form onSubmit={submitQPHandler} onReset={resetForm}>
-              <Form.Group controlId="NoOfQuickPicks" className="mb-4">
-                <Form.Label>No of QuickPicks</Form.Label>
-                <Form.Control
-                  type="number"
-                  name="number"
-                  min="1"
-                  max="25"
-                  step="1"
-                  placeholder="Enter a number between 1 and 25"
-                  value={formData.number}
-                  required
-                  onChange={textChangeHandler}
-                />
-              </Form.Group>
               <Form.Group controlId="category" className="mb-4">
                 <Form.Label>Show games for</Form.Label>
                 <Form.Select
@@ -189,80 +193,101 @@ const LotteryQPForm = ({
                       {e}
                     </option>
                   ))}
-                  {/* Placeholder until the generic generator is written */}
-                  <option value="custom" disabled>
-                    Custom generator (coming soon)
-                  </option>
+                  <option value="custom">Custom generator</option>
                 </Form.Select>
               </Form.Group>
-              <Form.Group as={Row} className="mb-4">
-                {visibleGames.map((e) => (
-                  <Col md={6} xl={4} key={e.shortname + "col"} className="mb-2">
-                    <Form.Check
-                      type="radio"
-                      name="LotteryGame"
-                      label={[
-                        <strong key={e.shortname + "strong"}>
-                          {e.longname}
-                        </strong>,
-                        ": ",
-                        e.description,
-                      ]}
-                      value={e.shortname}
-                      id={e.shortname}
-                      key={e.shortname + "check"}
-                      data-padding={e.padding}
-                      checked={formData.game === e.shortname}
-                      onChange={gameClickHandler}
+              {isCustom ? (
+                <CustomGameFields
+                  description={formData.description}
+                  question={formData.question}
+                  onChange={textChangeHandler}
+                />
+              ) : (
+                <>
+                  <Form.Group controlId="NoOfQuickPicks" className="mb-4">
+                    <Form.Label>No of QuickPicks</Form.Label>
+                    <Form.Control
+                      type="number"
+                      name="number"
+                      min="1"
+                      max="25"
+                      step="1"
+                      placeholder="Enter a number between 1 and 25"
+                      value={formData.number}
+                      required
+                      onChange={textChangeHandler}
                     />
-                  </Col>
-                ))}
-              </Form.Group>
-              <Form.Group className="mb-4">
-                <Form.Label>Numbers to Include in Result</Form.Label>
-                <Form.Control
-                  ref={mustIncludeNumbers}
-                  type="text"
-                  name="mustIncludeNumbers"
-                  placeholder={
-                    !formData.game || gameInfo.type !== 0
-                      ? "Option not allowed for this game"
-                      : "Enter numbers separated by spaces or comma"
-                  }
-                  value={formData.mustIncludeNumbers}
-                  pattern="\s*\d+((\s*,?\s*)\d+)*\s*"
-                  onInvalid={(e) =>
-                    e.target.setCustomValidity(
-                      "Separate numbers with spaces or comma"
-                    )
-                  }
-                  onChange={textChangeHandler}
-                  disabled={!formData.game || gameInfo.type !== 0}
-                />
-              </Form.Group>
-              <Form.Group className="mb-4">
-                <Form.Label>Force extra ball to this value</Form.Label>
-                <Form.Control
-                  ref={pBall}
-                  type="number"
-                  name="desiredPowerBall"
-                  min="1"
-                  step="1"
-                  placeholder={
-                    !formData.game || !gameInfo.pball
-                      ? "Option not allowed for this game"
-                      : "Enter an optional number"
-                  }
-                  value={formData.desiredPowerBall}
-                  onInvalid={(e) =>
-                    e.target.setCustomValidity(
-                      "Extra ball must be a whole number, 1 or higher"
-                    )
-                  }
-                  onChange={textChangeHandler}
-                  disabled={!formData.game || !gameInfo.pball}
-                />
-              </Form.Group>
+                  </Form.Group>
+                  <Form.Group as={Row} className="mb-4">
+                    {visibleGames.map((e) => (
+                      <Col md={6} xl={4} key={e.shortname + "col"} className="mb-2">
+                        <Form.Check
+                          type="radio"
+                          name="LotteryGame"
+                          label={[
+                            <strong key={e.shortname + "strong"}>
+                              {e.longname}
+                            </strong>,
+                            ": ",
+                            e.description,
+                          ]}
+                          value={e.shortname}
+                          id={e.shortname}
+                          key={e.shortname + "check"}
+                          data-padding={e.padding}
+                          checked={formData.game === e.shortname}
+                          onChange={gameClickHandler}
+                        />
+                      </Col>
+                    ))}
+                  </Form.Group>
+                  <Form.Group className="mb-4">
+                    <Form.Label>Numbers to Include in Result</Form.Label>
+                    <Form.Control
+                      ref={mustIncludeNumbers}
+                      type="text"
+                      name="mustIncludeNumbers"
+                      placeholder={
+                        !formData.game || gameInfo.type !== 0
+                          ? "Option not allowed for this game"
+                          : "Enter numbers separated by spaces or comma"
+                      }
+                      value={formData.mustIncludeNumbers}
+                      pattern="\s*\d+((\s*,?\s*)\d+)*\s*"
+                      onInvalid={(e) =>
+                        e.target.setCustomValidity(
+                          "Separate numbers with spaces or comma"
+                        )
+                      }
+                      onChange={textChangeHandler}
+                      disabled={!formData.game || gameInfo.type !== 0}
+                    />
+                  </Form.Group>
+                  <Form.Group className="mb-4">
+                    <Form.Label>Force extra ball to this value</Form.Label>
+                    <Form.Control
+                      ref={pBall}
+                      type="number"
+                      name="desiredPowerBall"
+                      min="1"
+                      step="1"
+                      placeholder={
+                        !formData.game || !gameInfo.pball
+                          ? "Option not allowed for this game"
+                          : "Enter an optional number"
+                      }
+                      value={formData.desiredPowerBall}
+                      onInvalid={(e) =>
+                        e.target.setCustomValidity(
+                          "Extra ball must be a whole number, 1 or higher"
+                        )
+                      }
+                      onChange={textChangeHandler}
+                      disabled={!formData.game || !gameInfo.pball}
+                    />
+                  </Form.Group>
+                </>
+              )}
               <Form.Group className="mb-4">
                 <Form.Check
                   type="switch"
@@ -277,9 +302,9 @@ const LotteryQPForm = ({
                   type="submit"
                   variant="primary"
                   onClick={submitClicker}
-                  disabled={!formData.game}
+                  disabled={!canSubmit}
                 >
-                  Generate Quick Picks
+                  {isCustom && waiting ? "Working on it..." : "Generate Quick Picks"}
                 </Button>
                 <Button type="reset" variant="secondary">
                   Reset

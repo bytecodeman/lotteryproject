@@ -19,6 +19,8 @@ function App() {
     quickPicks: null,
     number: 1,
     category: "",
+    description: "",
+    question: "",
     game: "",
     mustIncludeNumbers: "",
     desiredPowerBall: "",

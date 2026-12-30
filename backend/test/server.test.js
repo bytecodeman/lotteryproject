@@ -19,6 +19,7 @@ before(async () => {
       NODE_ENV: "production",
       MONGODB_URI: "",
       NOTIFICATION_EMAIL: "",
+      ANTHROPIC_API_KEY: "test-key-never-used",
       RECAPTCHA_SECRET_KEY: "",
       SESSION_SECRET: "only-for-tests",
       ADMIN_USERNAME: LOGIN.id,
@@ -133,6 +134,15 @@ test("won't send email without a valid address, picks and captcha", async () => 
   assert.equal(await send({ email: "nobody", quickPicks }), 422);
   assert.equal(await send({ email: "a@example.com" }), 422);
   assert.equal(await send({ email: "a@example.com", quickPicks }), 403);
+});
+
+test("custom games need a description and a captcha", async () => {
+  const custom = async (body) =>
+    (await postJSON("/api/custompicks", body)).status;
+  assert.equal(await custom({}), 422);
+  assert.equal(await custom({ description: "x".repeat(501) }), 422);
+  // Refused before anything is sent to Claude
+  assert.equal(await custom({ description: "5 numbers" }), 403);
 });
 
 test("the log requires login", async () => {

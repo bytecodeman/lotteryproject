@@ -5,7 +5,7 @@ import QuickPick from "./QuickPick";
 import "./QuickPickList.css";
 
 const QuickPickList = ({ formData }) => {
-  const { qp, longName, padding } = formData.quickPicks;
+  const { qp, longName, padding, rules } = formData.quickPicks;
   let content = null;
   let header = null;
   let onlyone = "";
@@ -48,6 +48,7 @@ const QuickPickList = ({ formData }) => {
       <Row>
         <Col>
           {header}
+          {rules && <p className="text-muted">{rules}</p>}
           {content}
         </Col>
       </Row>
