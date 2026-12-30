@@ -383,7 +383,7 @@ app.get("/api/log", checkSignIn, async (req, res) => {
 });
 
 app.get("/api/login", (req, res) => {
-  res.render("login", { message: "Please login" });
+  res.render("login");
 });
 
 app.get("/api/logout", (req, res) => {
@@ -393,7 +393,7 @@ app.get("/api/logout", (req, res) => {
 
 app.post("/api/login", async (req, res) => {
   const fail = (status, message) =>
-    res.status(status).render("login", { message });
+    res.status(status).render("login", { error: message });
 
   if (!allowLoginFromIP(req.ip)) {
     fail(429, "Too many login attempts. Try again later.");

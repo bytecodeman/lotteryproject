@@ -1,13 +1,35 @@
 doctype html
-html(lang = "en")
-   head
-      meta(name = "viewport" content = "width=device-width, initial-scale=1")
-      title Login
-   body
-      if(message)
-         h4 #{message}
-      //- Relative, because the live site runs under a subfolder
-      form(action = "login" method = "POST")
-         input(name = "id" type = "text" required placeholder = "User ID" autocomplete = "username")
-         input(name = "password" type = "password" required placeholder = "Password" autocomplete = "current-password")
-         button(type = "Submit") Log In!
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title Admin Login - Lottery Quick Picks
+    //- Links are relative, because the live site runs under a subfolder
+    link(rel="icon" href="../favicon.ico")
+    //- Keep this version in step with bootstrap in frontend/package.json
+    link(
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    )
+  body.bg-light
+    nav.navbar.navbar-dark.bg-primary
+      .container
+        a.navbar-brand(href="../") Lottery Quick Picks
+    main.container.py-5
+      .row.justify-content-center
+        .col-sm-10.col-md-7.col-lg-5.col-xl-4
+          .card.shadow-sm
+            .card-body.p-4
+              h1.h3.mb-4.text-center Admin Login
+              if error
+                .alert.alert-danger(role="alert")= error
+              form(action="login" method="POST")
+                .mb-3
+                  label.form-label(for="id") User ID
+                  input#id.form-control(name="id" type="text" required autofocus autocomplete="username")
+                .mb-4
+                  label.form-label(for="password") Password
+                  input#password.form-control(name="password" type="password" required autocomplete="current-password")
+                button.btn.btn-primary.w-100(type="submit") Log In
