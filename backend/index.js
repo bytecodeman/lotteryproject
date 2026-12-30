@@ -45,18 +45,14 @@ app.use(
   helmet.contentSecurityPolicy({
     useDefaults: true,
     directives: {
-      defaultSrc: [
-        "*",
-        "data:",
-        "'unsafe-inline'",
-        "'unsafe-eval'",
-        "'unsafe-dynamic'",
-      ],
+      defaultSrc: ["*", "data:", "'unsafe-inline'", "'unsafe-eval'"],
       scriptSrc: ["*", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"],
       connectSrc: ["*", "data:", "blob:", "'unsafe-inline'"],
       styleSrc: ["*", "data:", "blob:", "'unsafe-inline'"],
       imgSrc: ["*", "data:", "blob:", "'unsafe-inline'"],
       frameSrc: ["*", "data:", "blob:", "'unsafe-inline'"],
+      // Obsolete, and browsers warn about it. Helmet adds it by default.
+      blockAllMixedContent: null,
     },
     reportOnly: false,
   })
