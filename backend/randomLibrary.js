@@ -2,6 +2,9 @@ const gamesSupported = [];
 gamesSupported.UNIQUE = 0;
 gamesSupported.RANDOM = 1;
 
+// Joined by a non-breaking hyphen, so a range never splits across two lines
+const range = (min, max) => `${min}\u2011${max}`;
+
 // Pick unique numbers from 1 to maxnumber, plus an optional extra ball from 1
 // to extraBall.max
 const uniqueGame = (shortname, longname, count, maxnumber, extraBall) => ({
@@ -10,9 +13,11 @@ const uniqueGame = (shortname, longname, count, maxnumber, extraBall) => ({
   padding: true,
   description:
     (count === 1
-      ? `Pick 1 number from 1-${maxnumber}`
-      : `Pick ${count} unique numbers from 1-${maxnumber}`) +
-    (extraBall ? ` and 1 ${extraBall.name} from 1-${extraBall.max}` : ""),
+      ? `Pick 1 number from ${range(1, maxnumber)}`
+      : `Pick ${count} unique numbers from ${range(1, maxnumber)}`) +
+    (extraBall
+      ? ` and 1 ${extraBall.name} from ${range(1, extraBall.max)}`
+      : ""),
   type: gamesSupported.UNIQUE,
   count,
   minnumber: 1,
@@ -25,7 +30,7 @@ const digitGame = (shortname, longname, count) => ({
   shortname,
   longname,
   padding: false,
-  description: `Pick ${count} numbers from 0-9 - duplicates ok`,
+  description: `Pick ${count} numbers from ${range(0, 9)} - duplicates ok`,
   type: gamesSupported.RANDOM,
   count,
   minnumber: 0,

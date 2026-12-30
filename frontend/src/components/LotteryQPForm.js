@@ -150,9 +150,9 @@ const LotteryQPForm = ({
                   onChange={textChangeHandler}
                 />
               </Form.Group>
-              <Form.Group className="mb-4">
+              <Form.Group as={Row} className="mb-4">
                 {supportedGames.map((e) => (
-                  <div key={e.shortname + "div"} className="mb-2">
+                  <Col md={6} xl={4} key={e.shortname + "col"} className="mb-2">
                     <Form.Check
                       type="radio"
                       name="LotteryGame"
@@ -170,7 +170,7 @@ const LotteryQPForm = ({
                       checked={formData.game === e.shortname}
                       onChange={gameClickHandler}
                     />
-                  </div>
+                  </Col>
                 ))}
               </Form.Group>
               <Form.Group className="mb-4">
