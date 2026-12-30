@@ -9,6 +9,7 @@ require("dotenv").config({ path: path.join(__dirname, ".env") });
 const randomLibrary = require("./randomLibrary");
 const mongo = require("./mongo");
 const { checkCredentials, isLoggedIn } = require("./auth");
+const { toRow } = require("./logView");
 const { convertToHTML, convertToText } = require("./quickPicksToEmail");
 const mailer = require("./mailer");
 const {
@@ -370,15 +371,28 @@ function checkSignIn(req, res, next) {
   }
 }
 
-// Newest entries first: 100 unless ?limit= asks for another number, up to 1000
+// Newest entries first: 100 unless ?limit= asks for another number, up to 1000.
+// ?format=json returns the raw entries instead of a page.
 app.get("/api/log", checkSignIn, async (req, res) => {
   const requested = Number.parseInt(req.query.limit, 10);
   const limit = requested > 0 ? Math.min(requested, 1000) : 100;
+  const asJSON = req.query.format === "json";
   try {
-    res.json(await mongo.getLog(limit));
+    const entries = await mongo.getLog(limit);
+    if (asJSON) {
+      res.json(entries);
+    } else {
+      res.render("log", { rows: entries.map(toRow), limit });
+    }
   } catch (error) {
     console.error("Could not read log:", error.message);
-    res.status(503).json({ message: "The log is not available" });
+    const message = "The log is not available";
+    res.status(503);
+    if (asJSON) {
+      res.json({ message });
+    } else {
+      res.render("log", { error: message, limit });
+    }
   }
 });
 

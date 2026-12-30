@@ -1,0 +1,57 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title Usage Log - Lottery Quick Picks
+    //- Links are relative, because the live site runs under a subfolder
+    link(rel="icon" href="../favicon.ico")
+    //- Keep this version in step with bootstrap in frontend/package.json
+    link(
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    )
+  body.bg-light
+    nav.navbar.navbar-dark.bg-primary
+      .container-xl
+        a.navbar-brand(href="../") Lottery Quick Picks
+        a.btn.btn-outline-light.btn-sm(href="logout") Log Out
+    main.container-xl.py-4
+      .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+        div
+          h1.h3.mb-0 Usage Log
+          if !error
+            .text-muted Newest #{rows.length} entries, Eastern time
+        .btn-group.btn-group-sm(role="group" aria-label="Entries to show")
+          each n in [100, 500, 1000]
+            a.btn(href=`log?limit=${n}` class=(n === limit ? "btn-primary" : "btn-outline-primary"))= n
+      if error
+        .alert.alert-danger(role="alert")= error
+      else if rows.length === 0
+        .alert.alert-info No log entries yet
+      else
+        .card.shadow-sm
+          .table-responsive
+            table.table.table-striped.table-hover.align-middle.mb-0
+              thead
+                tr
+                  each heading in ["Time", "Action", "Game", "Picks", "Email", "Result", "IP Address"]
+                    th.text-nowrap(scope="col")= heading
+              tbody
+                each row in rows
+                  tr
+                    td.text-nowrap= row.time
+                    td.text-nowrap= row.operation
+                    td.text-nowrap= row.game
+                    td.text-nowrap
+                      if row.picks.length > 0
+                        details
+                          summary= row.picks.length
+                          each pick in row.picks
+                            .font-monospace.small= pick
+                    td.text-nowrap= row.email
+                    td
+                      span.badge.text-wrap.text-start(class=(row.ok ? "text-bg-success" : "text-bg-danger"))= row.message
+                    td.text-nowrap= row.ip
