@@ -50,16 +50,20 @@ function SendResults({ formData, setFormData, setErrMsg, history }) {
         const message = await response.json();
 
         if (!response.ok) {
-          throw new Error(response.status + " " + JSON.stringify(message));
+          throw new Error(message.message);
         }
 
         setErrMsg("");
         setFormData((prev) => ({ ...prev, quickPicks: null }));
         toast("Email sent");
+        history.replace("/");
       } catch (error) {
-        setErrMsg(error.message || "Something went wrong!");
+        // Stay here so the address doesn't have to be typed again
+        setFormErrors(
+          "Email not sent: " + (error.message || "Something went wrong!")
+        );
+        setSending(false);
       }
-      history.replace("/");
     }
   };
 

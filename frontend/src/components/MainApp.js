@@ -29,10 +29,14 @@ function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
       }
 
       setErrMsg("");
-      setFormData({ ...formData, quickPicks: responseData.qp });
+      // Keep any changes made while loading, and drop picks for a game that is
+      // no longer selected
+      setFormData((prev) =>
+        prev.game === game ? { ...prev, quickPicks: responseData.qp } : prev
+      );
     } catch (error) {
       setErrMsg("GetQuickPicks went wrong: " + error.message);
-      setFormData({ ...formData, quickPicks: null });
+      setFormData((prev) => ({ ...prev, quickPicks: null }));
     }
   };
 

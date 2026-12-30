@@ -55,16 +55,19 @@ const LotteryQPForm = ({
   };
 
   const includeNumbersState = (mustIncludeNumbers) => {
-    const arrMustIncludeNumbers1 = mustIncludeNumbers
+    const requested = mustIncludeNumbers
       .split(/[\s,]+/)
-      .filter((e) => e.trim() !== "");
-    const arrMustIncludeNumbers2 = arrMustIncludeNumbers1
-      .map((e) => Number(e))
-      .filter((e) => e >= gameInfo.minnumber && e <= gameInfo.maxnumber);
-    if (arrMustIncludeNumbers1.length !== arrMustIncludeNumbers2.length) {
+      .filter((e) => e !== "")
+      .map((e) => Number(e));
+    if (
+      !requested.every(
+        (e) => e >= gameInfo.minnumber && e <= gameInfo.maxnumber
+      )
+    ) {
       return "Numbers to Include in Result have Values Found That Are Out of Range for this Game";
     }
-    if (arrMustIncludeNumbers1.length > gameInfo.count) {
+    // Repeats count once, as they do on the server
+    if (new Set(requested).size > gameInfo.count) {
       return "Too many Must Include Values Encountered";
     }
     return "";
@@ -78,12 +81,12 @@ const LotteryQPForm = ({
           intDesiredPowerBall < gameInfo.pball.minnumber ||
           intDesiredPowerBall > gameInfo.pball.maxnumber
         ) {
-          return "Desired Power Ball Out of Range for this Game";
+          return "Desired Extra Ball Out of Range for this Game";
         }
       }
     } else {
       if (intDesiredPowerBall !== 0) {
-        return "No Desired Power Ball Allowed for this Game";
+        return "No Desired Extra Ball Allowed for this Game";
       }
     }
     return "";
@@ -196,7 +199,7 @@ const LotteryQPForm = ({
                 />
               </Form.Group>
               <Form.Group className="mb-4">
-                <Form.Label>Force Power Ball to this value</Form.Label>
+                <Form.Label>Force extra ball to this value</Form.Label>
                 <Form.Control
                   ref={pBall}
                   type="number"
@@ -210,7 +213,9 @@ const LotteryQPForm = ({
                   }
                   value={formData.desiredPowerBall}
                   onInvalid={(e) =>
-                    e.target.setCustomValidity("Power Ball must be a number")
+                    e.target.setCustomValidity(
+                      "Extra ball must be a whole number, 1 or higher"
+                    )
                   }
                   onChange={textChangeHandler}
                   disabled={!formData.game || !gameInfo.pball}

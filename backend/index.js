@@ -173,14 +173,14 @@ app.post("/api/supportedgames", (req, res) => {
 
 function getTheQuickPicks(reqData) {
   let gameIndex;
-  const game = reqData.game.trim().toLowerCase();
+  const game = String(reqData.game ?? "").trim().toLowerCase();
   if (
     game === "" ||
     (gameIndex = randomLibrary.gamesSupported
       .map((e) => e.shortname)
       .indexOf(game)) < 0
   ) {
-    throw new Error(`Bad Game Specified: ${reqData.game}`);
+    throw new Error(`Bad Game Specified: ${reqData.game ?? "none"}`);
   }
 
   const testNumber = /^\d+$/.test(reqData.number);
@@ -189,7 +189,7 @@ function getTheQuickPicks(reqData) {
   }
   const number = reqData.number > 25 ? 25 : reqData.number;
 
-  const { minnumber, maxnumber, count, pball } =
+  const { type, minnumber, maxnumber, count, pball } =
     randomLibrary.gamesSupported[gameIndex];
 
   // Optional: a missing value means no numbers were requested
@@ -198,6 +198,12 @@ function getTheQuickPicks(reqData) {
     .filter((e) => e !== "")
     .map((e) => Number(e));
   const mustIncludeNumbers = [...new Set(requestedNumbers)];
+  if (
+    type === randomLibrary.gamesSupported.RANDOM &&
+    mustIncludeNumbers.length > 0
+  ) {
+    throw new Error("Numbers to include are not allowed for this game");
+  }
   if (
     !mustIncludeNumbers.every(
       (e) => Number.isInteger(e) && e >= minnumber && e <= maxnumber
@@ -211,11 +217,11 @@ function getTheQuickPicks(reqData) {
     throw new Error("Too many numbers to include");
   }
 
-  // Optional: 0 means pick the Power Ball at random
+  // Optional: 0 means pick the extra ball at random
   const desiredPowerBall = Number(reqData.desiredPowerBall ?? 0);
   if (desiredPowerBall !== 0) {
     if (!pball) {
-      throw new Error("No desired Power Ball allowed for this game");
+      throw new Error("No desired extra ball allowed for this game");
     }
     if (
       !Number.isInteger(desiredPowerBall) ||
@@ -223,7 +229,7 @@ function getTheQuickPicks(reqData) {
       desiredPowerBall > pball.maxnumber
     ) {
       throw new Error(
-        `Desired Power Ball must be a whole number from ${pball.minnumber} to ${pball.maxnumber}`
+        `Desired extra ball must be a whole number from ${pball.minnumber} to ${pball.maxnumber}`
       );
     }
   }
