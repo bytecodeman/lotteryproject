@@ -45,6 +45,7 @@ function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
     setFormData({
       quickPicks: null,
       number: 1,
+      category: "",
       game: "",
       mustIncludeNumbers: "",
       desiredPowerBall: "",

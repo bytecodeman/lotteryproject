@@ -38,77 +38,83 @@ const digitGame = (shortname, longname, count) => ({
   pball: null,
 });
 
+// The page's dropdown lists the categories in the order they appear below
+const inCategory = (category, games) =>
+  games.map((game) => ({ ...game, category }));
+
 // longname must be unique: emailed picks are matched to their game by it.
 // Games sold in one state end with its abbreviation; multistate games don't.
 gamesSupported.push(
-  // Multistate
-  uniqueGame("powerball", "Powerball", 5, 69, { name: "Powerball", max: 26 }),
-  uniqueGame("megamillions", "Mega Millions", 5, 70, {
-    name: "Mega Ball",
-    max: 24,
-  }),
-  uniqueGame("millionaireforlife", "Millionaire for Life", 5, 58, {
-    name: "Millionaire Ball",
-    max: 5,
-  }),
-  uniqueGame("lottoamerica", "Lotto America", 5, 52, {
-    name: "Star Ball",
-    max: 10,
-  }),
-  // Maine, New Hampshire and Vermont share these games
-  uniqueGame("tristatemegabucks", "Tri-State Megabucks", 5, 41, {
-    name: "Megaball",
-    max: 6,
-  }),
-  uniqueGame("gimme5", "Tri-State Gimme 5", 5, 39),
-  digitGame("tristatepick3", "Tri-State Pick 3", 3),
-  digitGame("tristatepick4", "Tri-State Pick 4", 4),
-
-  // California
-  uniqueGame("casuperlottoplus", "SuperLotto Plus (CA)", 5, 47, {
-    name: "Mega number",
-    max: 27,
-  }),
-  uniqueGame("cafantasy5", "Fantasy 5 (CA)", 5, 39),
-  digitGame("cadaily3", "Daily 3 (CA)", 3),
-  digitGame("cadaily4", "Daily 4 (CA)", 4),
-
-  // Connecticut
-  uniqueGame("ctlotto", "Lotto! (CT)", 6, 44),
-  uniqueGame("ctcash5", "Cash5 (CT)", 5, 35),
-  digitGame("ctplay3", "Play3 (CT)", 3),
-  digitGame("ctplay4", "Play4 (CT)", 4),
-
-  // Florida
-  uniqueGame("fllotto", "Florida Lotto (FL)", 6, 53),
-  uniqueGame("fljackpottripleplay", "Jackpot Triple Play (FL)", 6, 46),
-  uniqueGame("flfantasy5", "Fantasy 5 (FL)", 5, 36),
-  uniqueGame("fllifetimemoneymatch", "Lifetime MoneyMatch (FL)", 6, 50),
-  digitGame("flpick2", "Pick 2 (FL)", 2),
-  digitGame("flpick3", "Pick 3 (FL)", 3),
-  digitGame("flpick4", "Pick 4 (FL)", 4),
-  digitGame("flpick5", "Pick 5 (FL)", 5),
-  uniqueGame("flcashpop", "Cash Pop (FL)", 1, 15),
-
-  // Massachusetts: "megabucks" and "numbers" keep their original API names
-  uniqueGame("megabucks", "Megabucks (MA)", 6, 44),
-  uniqueGame("mamasscash", "Mass Cash (MA)", 5, 35),
-  digitGame("numbers", "Numbers Game (MA)", 4),
-  uniqueGame("mawheelofluck", "Wheel of Luck (MA)", 1, 36),
-
-  // Maine
-  uniqueGame("mecashpop", "Cash Pop (ME)", 1, 15),
-
-  // New York
-  uniqueGame("nylotto", "New York Lotto (NY)", 6, 59),
-  uniqueGame("nytake5", "Take 5 (NY)", 5, 39),
-  digitGame("nynumbers", "Numbers (NY)", 3),
-  digitGame("nywin4", "Win 4 (NY)", 4),
-  uniqueGame("nypick10", "Pick 10 (NY)", 10, 80),
-
-  // Rhode Island
-  uniqueGame("riwildmoney", "Wild Money (RI)", 5, 38),
-  digitGame("rinumbers", "The Numbers (RI)", 4)
+  ...inCategory("Multistate", [
+    uniqueGame("powerball", "Powerball", 5, 69, { name: "Powerball", max: 26 }),
+    uniqueGame("megamillions", "Mega Millions", 5, 70, {
+      name: "Mega Ball",
+      max: 24,
+    }),
+    uniqueGame("millionaireforlife", "Millionaire for Life", 5, 58, {
+      name: "Millionaire Ball",
+      max: 5,
+    }),
+    uniqueGame("lottoamerica", "Lotto America", 5, 52, {
+      name: "Star Ball",
+      max: 10,
+    }),
+    // Maine, New Hampshire and Vermont share these games
+    uniqueGame("tristatemegabucks", "Tri-State Megabucks", 5, 41, {
+      name: "Megaball",
+      max: 6,
+    }),
+    uniqueGame("gimme5", "Tri-State Gimme 5", 5, 39),
+    digitGame("tristatepick3", "Tri-State Pick 3", 3),
+    digitGame("tristatepick4", "Tri-State Pick 4", 4),
+  ]),
+  ...inCategory("California", [
+    uniqueGame("casuperlottoplus", "SuperLotto Plus (CA)", 5, 47, {
+      name: "Mega number",
+      max: 27,
+    }),
+    uniqueGame("cafantasy5", "Fantasy 5 (CA)", 5, 39),
+    digitGame("cadaily3", "Daily 3 (CA)", 3),
+    digitGame("cadaily4", "Daily 4 (CA)", 4),
+  ]),
+  ...inCategory("Connecticut", [
+    uniqueGame("ctlotto", "Lotto! (CT)", 6, 44),
+    uniqueGame("ctcash5", "Cash5 (CT)", 5, 35),
+    digitGame("ctplay3", "Play3 (CT)", 3),
+    digitGame("ctplay4", "Play4 (CT)", 4),
+  ]),
+  ...inCategory("Florida", [
+    uniqueGame("fllotto", "Florida Lotto (FL)", 6, 53),
+    uniqueGame("fljackpottripleplay", "Jackpot Triple Play (FL)", 6, 46),
+    uniqueGame("flfantasy5", "Fantasy 5 (FL)", 5, 36),
+    uniqueGame("fllifetimemoneymatch", "Lifetime MoneyMatch (FL)", 6, 50),
+    digitGame("flpick2", "Pick 2 (FL)", 2),
+    digitGame("flpick3", "Pick 3 (FL)", 3),
+    digitGame("flpick4", "Pick 4 (FL)", 4),
+    digitGame("flpick5", "Pick 5 (FL)", 5),
+    uniqueGame("flcashpop", "Cash Pop (FL)", 1, 15),
+  ]),
+  ...inCategory("Maine", [
+    uniqueGame("mecashpop", "Cash Pop (ME)", 1, 15),
+  ]),
+  ...inCategory("Massachusetts", [
+    // "megabucks" and "numbers" keep their original API names
+    uniqueGame("megabucks", "Megabucks (MA)", 6, 44),
+    uniqueGame("mamasscash", "Mass Cash (MA)", 5, 35),
+    digitGame("numbers", "Numbers Game (MA)", 4),
+    uniqueGame("mawheelofluck", "Wheel of Luck (MA)", 1, 36),
+  ]),
+  ...inCategory("New York", [
+    uniqueGame("nylotto", "New York Lotto (NY)", 6, 59),
+    uniqueGame("nytake5", "Take 5 (NY)", 5, 39),
+    digitGame("nynumbers", "Numbers (NY)", 3),
+    digitGame("nywin4", "Win 4 (NY)", 4),
+    uniqueGame("nypick10", "Pick 10 (NY)", 10, 80),
+  ]),
+  ...inCategory("Rhode Island", [
+    uniqueGame("riwildmoney", "Wild Money (RI)", 5, 38),
+    digitGame("rinumbers", "The Numbers (RI)", 4),
+  ])
 );
 
 const compareObjects = (a, b) => {

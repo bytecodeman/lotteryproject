@@ -18,6 +18,7 @@ function App() {
   const [formData, setFormData] = useState({
     quickPicks: null,
     number: 1,
+    category: "",
     game: "",
     mustIncludeNumbers: "",
     desiredPowerBall: "",

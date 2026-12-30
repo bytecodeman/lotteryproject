@@ -16,6 +16,11 @@ const LotteryQPForm = ({
 
   const gameInfo = supportedGames.find((e) => e.shortname === formData.game);
 
+  const categories = [...new Set(supportedGames.map((e) => e.category))];
+  const visibleGames = supportedGames.filter(
+    (e) => !formData.category || e.category === formData.category
+  );
+
   const textChangeHandler = (event) => {
     event.target.setCustomValidity("");
     setFormData({ ...formData, [event.target.name]: event.target.value });
@@ -25,6 +30,25 @@ const LotteryQPForm = ({
   const clearFieldErrors = () => {
     mustIncludeNumbers.current.setCustomValidity("");
     pBall.current.setCustomValidity("");
+  };
+
+  const categoryChangeHandler = (event) => {
+    const category = event.target.value;
+    if (!gameInfo || !category || gameInfo.category === category) {
+      setFormData({ ...formData, category });
+      return;
+    }
+    // The selected game is about to be hidden, so clear it
+    clearFieldErrors();
+    setErrMsg("");
+    setFormData({
+      ...formData,
+      category,
+      game: "",
+      quickPicks: null,
+      mustIncludeNumbers: "",
+      desiredPowerBall: "",
+    });
   };
 
   const gameClickHandler = (event) => {
@@ -153,8 +177,26 @@ const LotteryQPForm = ({
                   onChange={textChangeHandler}
                 />
               </Form.Group>
+              <Form.Group controlId="category" className="mb-4">
+                <Form.Label>Show games for</Form.Label>
+                <Form.Select
+                  value={formData.category}
+                  onChange={categoryChangeHandler}
+                >
+                  <option value="">All games</option>
+                  {categories.map((e) => (
+                    <option key={e} value={e}>
+                      {e}
+                    </option>
+                  ))}
+                  {/* Placeholder until the generic generator is written */}
+                  <option value="custom" disabled>
+                    Custom generator (coming soon)
+                  </option>
+                </Form.Select>
+              </Form.Group>
               <Form.Group as={Row} className="mb-4">
-                {supportedGames.map((e) => (
+                {visibleGames.map((e) => (
                   <Col md={6} xl={4} key={e.shortname + "col"} className="mb-2">
                     <Form.Check
                       type="radio"
