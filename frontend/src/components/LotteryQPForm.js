@@ -241,7 +241,7 @@ const LotteryQPForm = ({
                       </Col>
                     ))}
                   </Form.Group>
-                  <Form.Group className="mb-4">
+                  <Form.Group controlId="mustIncludeNumbers" className="mb-4">
                     <Form.Label>Numbers to Include in Result</Form.Label>
                     <Form.Control
                       ref={mustIncludeNumbers}
@@ -263,7 +263,7 @@ const LotteryQPForm = ({
                       disabled={!formData.game || gameInfo.type !== 0}
                     />
                   </Form.Group>
-                  <Form.Group className="mb-4">
+                  <Form.Group controlId="desiredPowerBall" className="mb-4">
                     <Form.Label>Force extra ball to this value</Form.Label>
                     <Form.Control
                       ref={pBall}

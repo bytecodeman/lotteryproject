@@ -1,9 +1,19 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import LotteryQPForm from "./LotteryQPForm";
 import QuickPickList from "./QuickPickList";
 
 function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
+  const { category } = formData;
+  // Lets a slow reply see which category is showing now
+  const currentCategory = useRef(category);
+
+  // An error from the previous category no longer applies
+  useEffect(() => {
+    currentCategory.current = category;
+    setErrMsg("");
+  }, [category, setErrMsg]);
+
   const getLotteryInfo = async ({
     number,
     game,
@@ -65,7 +75,9 @@ function MainApp({ supportedGames, formData, setFormData, setErrMsg }) {
       setErrMsg("");
       answer = responseData;
     } catch (error) {
-      setErrMsg("Custom game: " + error.message);
+      if (currentCategory.current === "custom") {
+        setErrMsg("Custom game: " + error.message);
+      }
     }
     // Drop the answer if the visitor has gone back to the regular games
     setFormData((prev) =>

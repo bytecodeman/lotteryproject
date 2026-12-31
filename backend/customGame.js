@@ -177,27 +177,35 @@ function generatePicks(rules) {
   };
 }
 
+// Answer before the web server gives up on us, normally after 60 seconds
+const MAX_WAIT = 45 * 1000;
+
 let client;
 
 // Resolves to { qp } or { question }, plus the tokens used
-async function runCustomGame(description) {
+async function runCustomGame(description, maxWait = MAX_WAIT) {
   // Retries help when a class clicks at once: new accounts allow only a few
   // requests at a time
   client ??= new Anthropic({ timeout: 20 * 1000, maxRetries: 4 });
+  // One time limit for all the rounds and retries together
+  const signal = AbortSignal.timeout(maxWait);
   const messages = [{ role: "user", content: description }];
   const tokens = { input: 0, output: 0 };
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 1024,
-      output_config: { effort: "low" },
-      system: SYSTEM,
-      tools: TOOLS,
-      // Always exactly one tool call
-      tool_choice: { type: "any", disable_parallel_tool_use: true },
-      messages,
-    });
+    const response = await client.messages.create(
+      {
+        model: MODEL,
+        max_tokens: 1024,
+        output_config: { effort: "low" },
+        system: SYSTEM,
+        tools: TOOLS,
+        // Always exactly one tool call
+        tool_choice: { type: "any", disable_parallel_tool_use: true },
+        messages,
+      },
+      { signal }
+    );
     tokens.input += response.usage.input_tokens;
     tokens.output += response.usage.output_tokens;
 

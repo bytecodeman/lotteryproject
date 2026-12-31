@@ -84,15 +84,6 @@ app.use((req, res, next) => {
   next();
 });
 
-const getClientIPAddr = (req) => {
-  return (
-    req.headers["x-forwarded-for"] ||
-    req.connection.remoteAddress ||
-    req.socket.remoteAddress ||
-    req.connection.socket.remoteAddress
-  ).split(",")[0];
-};
-
 const HOUR = 60 * 60 * 1000;
 
 app.set("view engine", "pug");
@@ -386,6 +377,7 @@ const validRecaptcha = async (token, ip, action) => {
     const response = await fetch(siteVerify, {
       method: "POST",
       body: postBody,
+      timeout: 10 * 1000,
     });
 
     if (!response.ok) {
@@ -405,18 +397,19 @@ const validRecaptcha = async (token, ip, action) => {
   }
 };
 
+const allowVerifyFromIP = createLimiter({ max: 300, windowMs: HOUR });
+
 app.post("/api/verifytoken", async (req, res) => {
-  const reqData = req.body;
-  const token = reqData.token;
-  let status;
-  const ip = getClientIPAddr(req);
-  try {
-    const response = await validRecaptcha(token, ip, "getquickpicks");
-    status = response.success;
-  } catch (error) {
-    status = false;
+  if (!allowVerifyFromIP(req.ip)) {
+    res.status(429).json({ success: false });
+    return;
   }
-  res.json({ success: status });
+  const { success } = await validRecaptcha(
+    req.body.token,
+    req.ip,
+    "getquickpicks"
+  );
+  res.json({ success });
 });
 
 //*************************************************************

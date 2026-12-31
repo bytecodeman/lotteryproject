@@ -67,6 +67,13 @@ const postJSON = async (url, body, ip) => {
   return { status: response.status, body: await response.json() };
 };
 
+test("limits page-load captcha checks by address", async () => {
+  const check = () => postJSON("/api/verifytoken", {}, "192.0.2.77");
+  assert.deepEqual(await check(), { status: 200, body: { success: false } });
+  await Promise.all(Array.from({ length: 299 }, check));
+  assert.equal((await check()).status, 429);
+});
+
 const logIn = (login, options) =>
   call("/api/login", {
     method: "POST",

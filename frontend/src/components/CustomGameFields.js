@@ -20,9 +20,7 @@ const CustomGameFields = ({ description, question, onChange }) => (
     />
     <Form.Text>
       Say how many numbers, the highest number, whether numbers can repeat,
-      whether there is an extra number, and how many picks you want. AI (Claude)
-      reads your description, and we keep it in our usage log. The numbers are
-      drawn at random by our own server.
+      whether there is an extra number, and how many picks you want.
     </Form.Text>
   </Form.Group>
 );

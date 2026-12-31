@@ -177,3 +177,18 @@ test("ignores a reply that stopped early", async () => {
 test("reports an API failure", async () => {
   await assert.rejects(runCustomGame("my game"));
 });
+
+test("gives up when Claude takes too long", async () => {
+  // Accepts the request but never answers
+  const normal = api.listeners("request")[0];
+  api.removeListener("request", normal);
+  api.on("request", () => {});
+  const started = Date.now();
+  try {
+    await assert.rejects(runCustomGame("anything", 300));
+    assert.ok(Date.now() - started < 3000);
+  } finally {
+    api.removeAllListeners("request");
+    api.on("request", normal);
+  }
+});
